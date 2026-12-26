@@ -117,6 +117,16 @@
   border: var(--frame) solid #fff;
 }
 
+/* From one side of the window to the other, and a bit higher than the word */
+.satellite {
+  position: absolute;
+  top: -24px;
+  left: calc(-1 * var(--margin));
+  width: calc(100cqw + 2 * var(--margin));
+  height: calc(100cqh + 24px);
+  pointer-events: none;
+}
+
 .score {
   position: absolute;
   display: flex;
