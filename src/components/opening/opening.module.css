@@ -1,0 +1,402 @@
+/*
+ * The page is a container, so cqw is one percent of its width without the scroll bar.
+ * Wide windows come first. Below 900 px the list becomes a row of lines at the top,
+ * and below 600 px everything goes under each other.
+ */
+.opening {
+  --margin: clamp(20px, 4.45cqw, 64px);
+  --tall: clamp(640px, 100svh, 900px);
+  --side: min(384px, 28.5cqw);
+  --gap: min(48px, 3.4cqw);
+  /* One pixel of the drawing. He is 48 high, and needs 52 across when he holds up his phone */
+  --pixel: min(8px, var(--tall) / 112, (var(--side) + var(--gap) - 12px) / 52);
+
+  /* The room for the word is a container too, so the rules inside it cannot ask how wide the page is.
+     They use these instead. The measurements come from opening.tsx */
+  --fit-length: var(--length);
+  --fit-height: var(--height);
+  --fit-shift: var(--shift);
+  --one-line: 1;
+  --line-display: inline-block;
+  --line-height: 1;
+  --frame: 8px;
+
+  position: relative;
+  display: grid;
+  grid-template-rows: 84px minmax(0, 1fr) auto;
+  height: var(--tall);
+  padding-inline: var(--margin);
+  overflow: hidden;
+}
+
+.flood {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.header h1 {
+  font-size: clamp(18px, 1.5cqw, 20px);
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.header nav {
+  display: flex;
+  gap: clamp(16px, 2cqw, 28px);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 44px;
+  white-space: nowrap;
+}
+
+/* The word */
+
+.room {
+  position: relative;
+  container-type: size;
+  display: flex;
+  align-items: center;
+}
+
+.word {
+  position: relative;
+  /* As big as fits. Letters that end up too short for the row are stretched, see letters.ts */
+  font-size: min(100cqw / var(--fit-length), 100cqh / var(--fit-height));
+  font-weight: 900;
+  font-variation-settings: "wdth" 53;
+  font-kerning: none;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  transform: translate(calc(var(--indent) * var(--one-line) * -1em), calc(var(--fit-shift) * 1em));
+}
+
+.line {
+  position: relative;
+  display: var(--line-display);
+  transform: translateX(calc(var(--indent) * (1 - var(--one-line)) * -1em));
+}
+
+.line:not(:only-of-type) {
+  line-height: var(--line-height);
+}
+
+.letter {
+  display: inline-block;
+  transform-origin: 50% 59%;
+  paint-order: stroke fill;
+}
+
+.rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: #000;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+.blocks {
+  position: absolute;
+  image-rendering: pixelated;
+}
+
+.frame {
+  position: absolute;
+  border: var(--frame) solid #fff;
+}
+
+.score {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.276em;
+  height: 0.176em;
+  background: #000;
+  color: #fff;
+  letter-spacing: 0;
+  font-variation-settings: "wdth" 80;
+}
+
+.score[data-on="true"] {
+  background: #e0342b;
+}
+
+.score span {
+  font-size: 0.17em;
+  line-height: 1;
+}
+
+.screens {
+  position: absolute;
+  display: flex;
+  gap: 16px;
+  letter-spacing: 0;
+}
+
+.screen {
+  position: relative;
+  container-type: size;
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 8px solid #000;
+  background: #fff;
+  transform: scaleY(0);
+  transform-origin: 0 100%;
+}
+
+/* The light that says it is live, as red as the dot of the i */
+.screen::before {
+  content: "";
+  position: absolute;
+  top: 5cqmin;
+  left: 5cqmin;
+  width: 10cqmin;
+  aspect-ratio: 1;
+  background: #e0342b;
+}
+
+.screen span {
+  font-size: min(94cqh, 94cqw);
+  line-height: 0.75;
+  font-variation-settings: "wdth" 80;
+}
+
+/* Krisna. There is room above him for things that fall on his head */
+
+.character {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: calc(var(--margin) + 56 * var(--pixel));
+  height: calc(84 * var(--pixel));
+  pointer-events: none;
+}
+
+/* The caption and the list of words */
+
+.bottom {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--side) minmax(0, 1fr) min(376px, 27cqw);
+  align-content: end;
+  column-gap: var(--gap);
+  min-height: calc(48 * var(--pixel) - 40px);
+  margin: 8px 0 40px;
+}
+
+.captions {
+  grid-column: 2;
+  display: grid;
+}
+
+.captions > div {
+  grid-area: 1 / 1;
+  align-self: start;
+  visibility: hidden;
+}
+
+.captions > .current {
+  visibility: visible;
+}
+
+.title {
+  font-size: clamp(24px, 2.3cqw, 33px);
+  line-height: 1.2;
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+.body {
+  margin-top: 14px;
+  font-size: clamp(17px, 1.35cqw, 19px);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.captions a {
+  display: inline-block;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 44px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.list button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 46px;
+  border-top: 3px solid rgb(0 0 0 / 0.22);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.name {
+  font-size: 22px;
+}
+
+.list [aria-pressed="true"] .name {
+  font-weight: 900;
+}
+
+.progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -3px;
+  height: 6px;
+  background: #000;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+.list [aria-pressed="true"] .progress {
+  transform: scaleX(var(--progress, 0));
+}
+
+.list .pause {
+  align-self: flex-end;
+  min-height: 44px;
+  border-top: 0;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list .pause {
+    display: none;
+  }
+}
+
+@container (max-width: 900px) {
+  .opening {
+    --tall: clamp(540px, 100svh, 760px);
+    --pixel: min(6.5px, var(--tall) / 120, (36cqw - 10px) / 52);
+
+    grid-template-rows: 56px 44px minmax(0, 1fr) auto;
+  }
+
+  .header h1 {
+    font-size: 17px;
+    line-height: 1.15;
+  }
+
+  .extra {
+    display: none;
+  }
+
+  .bottom {
+    display: contents;
+  }
+
+  .list {
+    position: relative;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) auto;
+    align-items: start;
+    gap: 0 6px;
+    margin-top: 8px;
+  }
+
+  .list button {
+    min-height: 44px;
+    border-top-width: 6px;
+  }
+
+  .progress {
+    top: -6px;
+  }
+
+  /* The words are still there for screen readers */
+  .name,
+  .from {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .list .pause {
+    align-self: start;
+    margin: -19px 0 0 6px;
+  }
+
+  .room {
+    grid-row: 3;
+  }
+
+  .captions {
+    position: relative;
+    grid-area: 4 / 1;
+    align-content: end;
+    min-height: calc(48 * var(--pixel) - 20px);
+    margin: 8px 0 20px 36cqw;
+  }
+
+  .title {
+    font-size: clamp(22px, 3.5cqw, 30px);
+  }
+
+  .body {
+    margin-top: 8px;
+    font-size: 17px;
+  }
+}
+
+@container (max-width: 600px) {
+  .opening {
+    --pixel: min(6px, 100cqw / 78);
+    --fit-length: var(--length-phone);
+    --fit-height: var(--height-phone);
+    --fit-shift: var(--shift-phone);
+    --one-line: 0;
+    --line-display: block;
+    --line-height: 0.8;
+    --frame: 5px;
+
+    /* The word gives way first, so that his face is on the first screen of most phones */
+    grid-template-rows: 56px 44px minmax(46cqw, 1fr) auto;
+    height: auto;
+    min-height: min(100svh, 920px);
+    padding-bottom: calc(54 * var(--pixel) + 4px);
+  }
+
+  .character {
+    width: 100%;
+  }
+
+  .captions {
+    min-height: 0;
+    margin: 18px 0 0;
+  }
+
+  .title {
+    font-size: 24px;
+  }
+}

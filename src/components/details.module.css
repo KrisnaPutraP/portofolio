@@ -1,0 +1,31 @@
+.details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 56px min(72px, 5cqw);
+  padding: 32px clamp(20px, 4.45cqw, 64px) 104px;
+}
+
+.details section {
+  scroll-margin-top: 32px;
+}
+
+.details h2 {
+  margin-bottom: 22px;
+}
+
+.details li {
+  padding: 13px 0;
+  border-top: 3px solid #000;
+  line-height: 1.4;
+}
+
+.details b {
+  display: block;
+  font-weight: 700;
+}
+
+@container (max-width: 600px) {
+  .details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

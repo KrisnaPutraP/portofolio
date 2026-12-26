@@ -1,0 +1,23 @@
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 40px;
+  padding: 48px clamp(20px, 4.45cqw, 64px) 52px;
+}
+
+.email {
+  font-size: clamp(17px, 5.1cqw, 59px);
+  line-height: 1.2;
+  font-weight: 900;
+  font-variation-settings: "wdth" 53;
+  letter-spacing: -0.02em;
+}
+
+.footer nav {
+  display: flex;
+  gap: 28px;
+  font-weight: 600;
+  line-height: 44px;
+}

@@ -1,0 +1,194 @@
+/*
+ * Two layers with the same grid: the white one shows the outside, and the colored one the inside.
+ * The colored layer is cut off above the line. cutaway.ts moves the line by changing --line.
+ */
+.project {
+  --margin: clamp(20px, 4.45cqw, 64px);
+  --beside: 32px;
+  /* One pixel of the picture, which is 90 by 82 */
+  --cell: min(8px, 52cqw / 90);
+  --line: calc(100% - 40px);
+  --columns: var(--margin) [text-start] minmax(0, 500px) [text-end gap-start] minmax(28px, 1fr) [gap-end picture-start]
+    calc(90 * var(--cell)) [picture-end] var(--beside);
+
+  position: relative;
+  display: grid;
+  grid-template: [above] auto [below] auto / var(--columns);
+  overflow: hidden;
+}
+
+.flipped {
+  --beside: 24px;
+  --columns: var(--beside) [picture-start] calc(90 * var(--cell)) [picture-end gap-start] minmax(28px, 1fr) [gap-end text-start]
+    minmax(0, 500px) [text-end] var(--margin);
+}
+
+.inside {
+  position: relative;
+  grid-area: 1 / 1 / -1 / -1;
+  display: grid;
+  grid-template: subgrid / subgrid;
+  background: var(--tint);
+  clip-path: inset(var(--line) 0 0 0);
+}
+
+.about {
+  grid-area: above / text;
+  /* The upper half of the picture is 42 pixels high */
+  min-height: calc(16px + 42 * var(--cell));
+  padding: 60px 0 30px;
+}
+
+.about h2,
+.hollow {
+  font-size: clamp(40px, 6.7cqw, 96px);
+  line-height: 0.9;
+  font-weight: 900;
+  font-variation-settings: "wdth" 53;
+  letter-spacing: -0.02em;
+}
+
+.hollow {
+  color: var(--tint);
+  -webkit-text-stroke: 5px #000;
+  paint-order: stroke fill;
+}
+
+.when {
+  margin-top: 10px;
+  font-weight: 700;
+}
+
+.text {
+  margin-top: 12px;
+  text-wrap: pretty;
+}
+
+.built {
+  grid-area: below / text;
+  min-height: calc(41 * var(--cell));
+  padding: 48px 0 44px;
+}
+
+.built h3 {
+  margin-bottom: 12px;
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 800;
+}
+
+.built li {
+  padding: 9px 0;
+  border-top: 3px solid rgb(0 0 0 / 0.22);
+  line-height: 1.35;
+}
+
+.picture {
+  grid-area: below / picture;
+  align-self: start;
+  width: 100%;
+  height: calc(82 * var(--cell));
+  margin: calc(-42 * var(--cell)) 0 calc(-40 * var(--cell));
+  z-index: 1;
+  pointer-events: none;
+}
+
+.line {
+  position: absolute;
+  inset-inline: 0;
+  top: var(--line);
+  z-index: 2;
+  display: grid;
+  grid-template-columns: var(--columns);
+  height: 0;
+}
+
+.line::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0 auto;
+  height: 8px;
+  background: #000;
+}
+
+.handle {
+  position: relative;
+  top: -24px;
+  grid-column: gap;
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 48px;
+  height: 48px;
+  background: #000;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+/* The first one has a word on it */
+.handle:has(span) {
+  padding: 0 16px;
+}
+
+.handle:focus-visible {
+  outline-color: #fff;
+  outline-offset: -7px;
+}
+
+@container (max-width: 1100px) {
+  .project {
+    --beside: 12px;
+  }
+
+  .about {
+    padding-top: 44px;
+  }
+
+  .about p:not(.hollow) {
+    font-size: 17px;
+    line-height: 1.42;
+  }
+
+  .built li {
+    font-size: 17px;
+    line-height: 1.42;
+  }
+}
+
+.project.bleeds {
+  --beside: 0px;
+}
+
+@container (max-width: 600px) {
+  .project,
+  .flipped {
+    --cell: calc(100cqw / 90);
+    --columns: [picture-start] var(--margin) [text-start gap-start] minmax(0, 1fr) [text-end gap-end] var(--margin) [picture-end];
+  }
+
+  .about {
+    min-height: 0;
+    padding-bottom: calc(20px + 42 * var(--cell));
+  }
+
+  .about h2,
+  .hollow {
+    font-size: 54px;
+  }
+
+  .built {
+    min-height: 0;
+    padding: calc(39 * var(--cell) + 20px) 0 36px;
+  }
+
+  .handle {
+    justify-self: end;
+  }
+}
