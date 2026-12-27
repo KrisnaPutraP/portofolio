@@ -1,7 +1,6 @@
-import { clamp, easeInOut, easeOut, noise, smooth, zigzag } from "@/lib/math";
+import { clamp, easeInOut, easeOut, noise, zigzag } from "@/lib/math";
 import type { CharacterPose, Prop } from "./character";
 import { lengthAt, NARROWEST, widthFor, type AtWidths } from "./letters";
-import { SATELLITE_HEIGHT, type SatellitePose } from "./satellite";
 import { inkOf, nickname, type Word } from "./words";
 
 /** One letter of the word. Lengths are in em, so they grow with the word. */
@@ -51,12 +50,8 @@ export interface Moment {
   /** The font size in px, and the row it has to fill in em. */
   size: number;
   row: number;
-  /** One pixel of the drawings, in px. */
-  pixel: number;
   /** The space for the word, in px. `x` and `y` are where it starts in the window. */
   room: Box;
-  /** Where the word starts, in px from the top of its space. */
-  wordTop: number;
   windowWidth: number;
   /** The word's own measurements. */
   length: AtWidths;
@@ -83,15 +78,11 @@ export interface Picture {
   ring?: { x: number; y: number; radius: number };
   /** A white frame around part of the word. */
   frame?: Box;
-  /** These letters are still blocks. */
-  blurry?: number[];
-  satellite?: SatellitePose;
+  /** Letters up to here are sharp, the rest are blocks. */
+  sharpUntil?: number;
 }
 
 type Scene = (moment: Moment, picture: Picture) => void;
-
-/** How far above the space for the word something may fly, in px. */
-const HIGHEST = -14;
 
 /** Lifts something from below the window, and lowers it again at the end. */
 const raise = ({ t, leaving }: Moment, start: number, height: number) =>
@@ -221,11 +212,12 @@ const fineTune: Scene = (moment, picture) => {
   if (t > 0.7 && t < 4.6) picture.character.nod = step % 2;
 };
 
-/** Blocks at first. A satellite flies over and looks at one letter after the other, and that makes them sharp. */
-const detect: Scene = ({ t, still, twoLines, phone, size, pixel, room, wordTop, spots }, picture) => {
+/** Blocks at first. The frame stops at one letter after the other and makes it sharp. */
+const detect: Scene = ({ t, still, size, room, spots }, picture) => {
   const { letters, character } = picture;
   const count = letters.length;
-  const last = count - 1;
+  const progress = (t - 0.95) / 0.34;
+  const current = Math.floor(progress);
   const margin = Math.max(9, 0.035 * size);
 
   const around = (i: number): Box => {
@@ -244,62 +236,30 @@ const detect: Scene = ({ t, still, twoLines, phone, size, pixel, room, wordTop, 
     x: picture.left * size - margin * 1.5,
     y: top - margin * 0.5,
     width: room.width + margin * 3,
-    height: spots[last].baseline + margin * 2 - top,
+    height: spots[count - 1].baseline + margin * 2 - top,
   };
-  if (still) {
-    picture.blurry = [];
-    picture.frame = everything;
-    return;
-  }
-
-  // Where it is, counted in letters. On two lines it comes back along the second one
-  const order = twoLines ? [0, 1, 5, 4, 3, 2] : [0, 1, 2, 3, 4, 5];
-  const flown = (t - 1) / 0.4;
-  const middle = (i: number) => spots[order[i]].left + spots[order[i]].width / 2;
-  const from = clamp(Math.floor(flown), 0, last - 1);
-  // It arrives and leaves at the speed it has over the first and last letters
-  const x = middle(from) + (middle(from + 1) - middle(from)) * (flown - from);
-  const cell = pixel * (phone ? 0.8 : 1);
-  const height = SATELLITE_HEIGHT * cell;
-  // It hides the tops of the tall letters, and never gets as high as the menu
-  const above = (i: number) => spots[order[i]].baseline - 0.736 * size - 0.62 * height;
-  const line = twoLines ? smooth(flown - 1) : 0;
-  const y = Math.max(HIGHEST - wordTop - picture.top * size, above(0) + (above(last) - above(0)) * line);
-
-  // The frame unfolds from the lens, reaches every letter just before the satellite does, and ends up around the word
-  const progress = flown - 0.325;
-  const current = Math.floor(progress);
-  if (progress > -1) {
-    const lens: Box = { x, y: y + height, width: 0, height: 0 };
-    const start = current < 0 ? lens : current > last ? everything : around(order[current]);
-    const end = current + 1 > last ? everything : around(order[current + 1]);
-    const moved = easeInOut((progress - current) / 0.55);
+  if (t > 0.35) {
+    const from = current < 0 ? everything : around(Math.min(count - 1, current));
+    const to = current + 1 >= count ? everything : around(Math.max(0, current + 1));
+    const moved = progress < -1 ? 0 : easeInOut((progress - current) / 0.55);
     const between = (a: number, b: number) => a + (b - a) * moved;
     picture.frame = {
-      x: between(start.x, end.x),
-      y: between(start.y, end.y),
-      width: between(start.width, end.width),
-      height: between(start.height, end.height),
+      x: between(from.x, to.x),
+      y: between(from.y, to.y),
+      width: between(from.width, to.width),
+      height: between(from.height, to.height),
     };
+    if (current >= count) picture.frame = everything;
   }
 
-  // A letter gets sharp shortly after the frame reaches it
-  const found = progress + 1.2;
-  picture.blurry = order.slice(clamp(Math.floor(found), 0, count));
-  picture.blurry.forEach((i) => (letters[i].hidden = true));
-  if (flown < last + 4) {
-    const { frame } = picture;
-    const looking = frame && progress < last;
-    picture.satellite = {
-      x,
-      y,
-      pixel: cell,
-      target: looking ? { left: frame.x, right: frame.x + frame.width, bottom: frame.y + frame.height } : undefined,
-    };
-  }
+  // A letter gets sharp as soon as the frame is on it, and not when the frame has moved on
+  const found = progress + 1.35;
+  const sharpUntil = still ? count : clamp(Math.floor(found), 0, count);
+  picture.sharpUntil = sharpUntil;
+  letters.forEach((letter, i) => (letter.hidden = i >= sharpUntil));
   // His glasses catch the light at every letter, and flicker when the word is complete
   if (found > 1 && found < count + 1) character.glint = found % 1 < 0.32;
-  else if (progress > count && progress < count + 1.4) character.glint = progress % 0.5 < 0.25;
+  else if (current >= count && progress < count + 1.4) character.glint = progress % 0.5 < 0.25;
 };
 
 /** One letter after the other flips to the new version. The third lands upside down, goes back, and gets it right the second time. */

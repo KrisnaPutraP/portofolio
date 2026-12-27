@@ -24,10 +24,6 @@ export const ink: Record<string, string> = {
   t: "#ffd21f",
   // The live score, and the pads of the headphones
   r: "#e0342b",
-  // Satellite: solar panels, and gold foil in the shade
-  B: "#3f7fe0",
-  L: "#a9cdfb",
-  a: "#d08a00",
 };
 
 /** Krisna, drawn by hand from a photo. 46 by 48. */
@@ -125,21 +121,4 @@ export const gradCap = [
   "......................................ttt.......",
   "......................................ttt.......",
   "......................................ttt.......",
-];
-
-/** A satellite, with a white edge so that it stands out from the letters. 42 by 13. */
-export const satellite = [
-  "....................WW....................",
-  "...................WKKW...................",
-  ".WWWWWWWWWWWWW...WWWKKWWW...WWWWWWWWWWWWW.",
-  "WKKKKKKKKKKKKKW.WKKKKKKKKW.WKKKKKKKKKKKKKW",
-  "WKBBBKLBBKBBBKW.WKWWWWWeKW.WKBBBKBBLKBBBKW",
-  "WKBBBKBLBKBBBKWWKKKKKKKKKKWWKBBBKBLBKBBBKW",
-  "WKKKKKKKKKKKKKKKKtattttaaKKKKKKKKKKKKKKKKW",
-  "WKBBBKBBBKLBBKWWKttattaaaKWWKBBLKBBBKBBBKW",
-  "WKBBBKBBBKBLBKWWKtttaaataKWWKBLBKBBBKBBBKW",
-  "WKKKKKKKKKKKKKWWKKKKKKKKKKWWKKKKKKKKKKKKKW",
-  ".WWWWWWWWWWWWW..WWWKeWKWWW..WWWWWWWWWWWWW.",
-  "..................WKKKKW..................",
-  "...................WWWW...................",
 ];

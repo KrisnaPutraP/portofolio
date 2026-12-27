@@ -98,7 +98,6 @@ export function Opening() {
             ))}
           </div>
         </div>
-        <canvas className={styles.satellite} data-part="satellite" hidden />
       </div>
 
       <canvas

@@ -3,7 +3,6 @@ import { easeInOut, noise } from "@/lib/math";
 import { everyFrame, watchReducedMotion } from "@/lib/motion";
 import { drawCharacter } from "./character";
 import { lengthAt, NARROWEST, widthFor } from "./letters";
-import { drawSatellite } from "./satellite";
 import { scenes, type Letter, type Moment, type Picture, type Spot } from "./scenes";
 import { shapes, type Word } from "./words";
 
@@ -22,7 +21,6 @@ function findParts(root: HTMLElement) {
     frame: find("frame"),
     score: find("score"),
     screens: find("screens"),
-    satellite: find<HTMLCanvasElement>("satellite"),
     railAbove: find("rail-above"),
     railBelow: find("rail-below"),
     character: find<HTMLCanvasElement>("character"),
@@ -51,7 +49,7 @@ export class Stage {
   private lines: HTMLElement[] = [];
   private spots: Spot[] = [];
   private lowResolution: [x: number, y: number, ink: number][][] = [];
-  private lowResolutionShown = "";
+  private lowResolutionShown = -1;
 
   /** The stylesheet decides how big everything is. `measure` reads it back, and adds how wide the letters should be. */
   private layout = {
@@ -62,7 +60,6 @@ export class Stage {
     row: 1,
     widths: [NARROWEST, NARROWEST],
     room: { x: 0, y: 0, width: 0, height: 0 },
-    wordTop: 0,
     pixel: 1,
   };
 
@@ -173,7 +170,6 @@ export class Stage {
       row,
       widths: twoLines ? parts.map((part) => widthFor(part.length, row)) : Array(2).fill(widthFor(length, row)),
       room: { x: room.offsetLeft, y: room.offsetTop, width: room.clientWidth, height: room.clientHeight },
-      wordTop: word.offsetTop,
       pixel: character.clientHeight / CHARACTER_ROWS,
     };
     this.spots = this.findSpots();
@@ -212,7 +208,7 @@ export class Stage {
 
   private draw() {
     if (!this.spots.length) return;
-    const { windowWidth, phone, twoLines, size, row, widths, room, wordTop, pixel } = this.layout;
+    const { windowWidth, phone, twoLines, size, row, widths, room, pixel } = this.layout;
     const shape = shapes[this.word];
     const picture: Picture = {
       letters: this.letters.map((_, i) => ({
@@ -240,9 +236,7 @@ export class Stage {
       secondLine: shape.parts?.[0].text.length ?? Infinity,
       size,
       row,
-      pixel,
       room,
-      wordTop,
       windowWidth,
       length: shape.length,
       indent: shape.indent,
@@ -254,7 +248,6 @@ export class Stage {
     this.drawWord(picture);
     this.drawExtras(picture);
     this.drawBlocks(picture);
-    this.drawSatellite(picture);
     this.drawFlood(picture);
     drawCharacter(this.parts.character, picture.character, {
       age: this.age,
@@ -314,10 +307,10 @@ export class Stage {
   }
 
   /** The letters that are not sharp yet, as a picture with far too few pixels: twelve for the height of the type. */
-  private drawBlocks({ blurry, left }: Picture) {
+  private drawBlocks({ sharpUntil, left }: Picture) {
     const canvas = this.parts.blocks;
-    canvas.hidden = !blurry?.length;
-    if (!blurry?.length) return;
+    canvas.hidden = sharpUntil === undefined;
+    if (sharpUntil === undefined) return;
     const { size, room } = this.layout;
     const cell = size / 12;
     // The blocks stand on the baseline
@@ -328,7 +321,7 @@ export class Stage {
 
     if (!this.lowResolution.length) {
       this.lowResolution = this.reduce(columns, rows, cell, left * size, top);
-      this.lowResolutionShown = "";
+      this.lowResolutionShown = -1;
       canvas.width = columns;
       canvas.height = rows;
       canvas.style.left = `${left * size}px`;
@@ -336,34 +329,17 @@ export class Stage {
       canvas.style.width = `${columns * cell}px`;
       canvas.style.height = `${rows * cell}px`;
     }
-    if (this.lowResolutionShown === String(blurry)) return;
-    this.lowResolutionShown = String(blurry);
+    if (this.lowResolutionShown === sharpUntil) return;
+    this.lowResolutionShown = sharpUntil;
     const g = context2d(canvas);
     g.clearRect(0, 0, columns, rows);
     g.fillStyle = "#000000";
-    for (const letter of blurry) {
-      for (const [x, y, ink] of this.lowResolution[letter]) {
+    for (const pixels of this.lowResolution.slice(sharpUntil)) {
+      for (const [x, y, ink] of pixels) {
         g.globalAlpha = ink;
         g.fillRect(x, y, 1, 1);
       }
     }
-  }
-
-  /** It flies over the whole window, so its canvas is wider than the word and has another corner. */
-  private drawSatellite({ satellite, left, top }: Picture) {
-    const canvas = this.parts.satellite;
-    canvas.hidden = !satellite;
-    if (!satellite) return;
-    const { size, wordTop } = this.layout;
-    const x = -left * size - canvas.offsetLeft;
-    const y = wordTop + top * size - canvas.offsetTop;
-    const { target } = satellite;
-    drawSatellite(canvas, {
-      ...satellite,
-      x: satellite.x + x,
-      y: satellite.y + y,
-      target: target && { left: target.left + x, right: target.right + x, bottom: target.bottom + y },
-    });
   }
 
   /** Draws every letter six times too big and counts how much ink ends up in each cell. */

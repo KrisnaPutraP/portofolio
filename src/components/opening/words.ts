@@ -77,7 +77,7 @@ export const shapes: Record<Word, WordShape> = {
     ],
     height: [0.94, 1.7],
     shift: [0.02, 0.02],
-    stay: 5.6,
+    stay: 5.2,
   },
   deploy: {
     text: "deploy",

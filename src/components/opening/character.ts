@@ -1,7 +1,9 @@
 import { context2d, screenScale, sharpen } from "@/lib/canvas";
 import { clamp, noise } from "@/lib/math";
 import { fist, gradCap, ink, portrait } from "./drawings";
-import { collect, type Pixels } from "./pixels";
+
+/** Pixels of a drawing, grouped by color. */
+type Pixels = Record<string, [x: number, y: number][]>;
 
 export interface Prop {
   name: "fist" | "cap" | "headphones" | "phone";
@@ -27,6 +29,16 @@ export interface CharacterPose {
 
 const WIDTH = 46;
 const HEIGHT = 48;
+
+function collect(rows: string[], left = 0, top = 0) {
+  const pixels: Pixels = {};
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] !== ".") (pixels[row[x]] ??= []).push([x + left, y + top]);
+    }
+  });
+  return pixels;
+}
 
 const repaint = (rows: string[], color: (x: number, y: number) => string | false) =>
   rows.map((row, y) => [...row].map((letter, x) => color(x, y) || letter).join(""));
